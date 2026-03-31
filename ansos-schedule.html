@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANSOS Web Scheduler</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root {
+  --color-primary:        #0f0f59;
+  --color-primary-dark:   #111d35;
+  --color-primary-light:  #243560;
+  --color-accent:         #e84c3d;
+  --color-accent-hover:   #c0392b;
+  --color-link:           #1565c0;
+  --color-link-hover:     #0d47a1;
+  --color-nav-bg:         #e8edf2;
+  --color-nav-border:     #c5cdd8;
+  --color-nav-hover:      #d0dbe8;
+  --color-nav-active:     #c8d7e8;
+  --color-cal-header:     #1a2a4a;
+  --color-cal-daynum-bg:  #ddeeff;
+  --color-cal-border:     #c5d5e5;
+  --color-shift-day:      #1565c0;
+  --color-shift-night:    #6a1b9a;
+  --color-shift-evening:  #00796b;
+  --color-shift-overlap:  #e65100;
+  --color-shift-green:    #2e7d32;
+  --color-today-bg:       #1a2a4a;
+  --color-body-bg:        #f0f2f5;
+  --color-footer-bg:      #1a2a4a;
+  --color-footer-text:    #8ca0be;
+  --color-cyan-btn:       #29b6d8;
+  --color-cyan-btn-hover: #1a9ab8;
+  --color-star:           #29b6d8;
+  --color-clock:          #29b6d8;
+  --color-orange-circle:  #f5a623;
+  --font-main:            'Segoe UI', Tahoma, Geneva, sans-serif;
+  --shadow-card:          0 2px 8px rgba(0,0,0,0.10);
+  --header-height:        62px;
+  --nav-height:           40px;
+  --transition:           0.18s ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: var(--font-main);
+  font-size: 13px;
+  background: var(--color-body-bg);
+  color: #222;
+}
+
+/* ── Sticky header+nav ── */
+.sticky-top-bar {
+  position: sticky; top: 0; z-index: 1050;
+}
+
+/* ── Header ── */
+.ansos-header {
+  background: var(--color-primary);
+  color: #fff;
+  padding: 0 20px;
+  height: var(--header-height);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo-area { display: flex; align-items: center; gap: 14px; }
+.logo-text {
+  font-size: 28px; font-weight: 900; letter-spacing: 1px;
+  color: #fff; font-family: 'Arial Black', 'Segoe UI', sans-serif; line-height: 1;
+}
+.logo-o {
+  display: inline-block; background: var(--color-accent);
+  color: #fff; padding: 1px 4px; border-radius: 2px;
+}
+.logo-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.35); }
+.scheduler-title {
+  color: #cdd6e8; font-size: 14px; font-weight: 600;
+  letter-spacing: 2px; text-transform: uppercase;
+}
+.user-area { text-align: right; }
+.user-area .welcome-name { font-weight: bold; color: #fff; font-size: 13px; }
+.user-area .user-links a {
+  color: #5bc8f5; font-size: 12px; margin-left: 14px; transition: color var(--transition);
+}
+.user-area .user-links a:hover { color: #fff; text-decoration: underline; }
+
+/* ── Nav ── */
+.ansos-nav {
+  background: var(--color-nav-bg);
+  border-bottom: 1px solid var(--color-nav-border);
+  display: flex; align-items: stretch; justify-content: space-between;
+  height: var(--nav-height);
+}
+.ansos-nav .nav-menu { display: flex; align-items: stretch; margin: 0; padding: 0; list-style: none; }
+.ansos-nav .nav-menu > li { position: relative; display: flex; align-items: stretch; }
+.ansos-nav .nav-menu > li > a {
+  display: flex; align-items: center; padding: 0 20px;
+  color: #000; font-size: 13px; font-weight: 700;
+  border-right: 1px solid var(--color-nav-border);
+  transition: background var(--transition); white-space: nowrap; height: 100%;
+  text-decoration: none;
+}
+.ansos-nav .nav-menu > li:first-child > a { border-left: 1px solid var(--color-nav-border); }
+.ansos-nav .nav-menu > li > a:hover { background: var(--color-nav-hover); color: #111; }
+.ansos-nav .nav-menu > li.active > a { background: var(--color-nav-active); font-weight: bold; }
+.ansos-nav .nav-date { display: flex; align-items: center; padding-right: 16px; color: #444; font-size: 13px; }
+
+/* ── Page content ── */
+.page-content { padding: 0 0 30px; }
+
+/* ══════════════════════════════════════
+   SCHEDULE PAGE — CENTERED LAYOUT
+   ══════════════════════════════════════ */
+.schedule-page {
+  padding: 14px 18px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Title + controls row — matches top table width */
+.sched-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  max-width: 520px;   /* matches top (date-only) table */
+}
+.schedule-title  { color: #1a5fb4; font-size: 16px; font-weight: bold; margin: 0 0 1px; }
+.schedule-subtitle { font-size: 12px; color: #444; margin: 0; }
+.sched-controls-block { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding-top: 2px; }
+.sched-ctrl-label { font-size: 12px; color: #333; white-space: nowrap; }
+.sched-select { font-size: 12px; border: 1px solid #aaa; padding: 2px 4px; border-radius: 2px; background: #fff; }
+
+/* ── "My Schedule" top grid — NARROW (date cols only, centered) ── */
+.my-sched-wrap {
+  width: 504px;           /* just wide enough for 28 date cols */
+  border: 1px solid var(--color-cal-border);
+  background: #fff;
+  margin: 0 auto 14px;
+  overflow: hidden;
+}
+
+/* ── Bottom area grid — WIDER (includes DCPOS + Name cols) ── */
+.sched-outer-wrap {
+  width: 100%;
+  max-width: 1200px;      /* wider than top table */
+  display: flex;
+  border: 1px solid var(--color-cal-border);
+  position: relative;
+}
+
+/* The scroll pane — vertical scroll only, scrollbar on right */
+.sched-inner-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 210px;
+  scrollbar-width: thin;
+  scrollbar-color: #aaa #e8edf2;
+}
+.sched-inner-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sched-inner-scroll::-webkit-scrollbar-track { background: #e6edf3; }
+.sched-inner-scroll::-webkit-scrollbar-thumb { background: #9aa7b3; border-radius: 1px; }
+.sched-inner-scroll::-webkit-scrollbar-thumb:hover { background: #90a4ae; }
+
+/* Scrollbar rail (visual arrows top/bottom) */
+.sched-scroll-rail {
+  width: 16px;
+  background: #e8edf2;
+  border-left: 1px solid #c5cdd8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+  flex-shrink: 0;
+}
+.sched-scroll-rail button {
+  background: none; border: none; cursor: pointer;
+  color: #555; font-size: 10px; padding: 2px; line-height: 1;
+  width: 100%; display: flex; align-items: center; justify-content: center;
+}
+.sched-scroll-rail button:hover { color: #000; }
+
+/* ── Shared table styles ── */
+.sched-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 10px;
+  background: #fff;
+  width: 100%;
+}
+
+.sched-table td {
+  line-height: 1;
+  font-size: 10px;
+}
+
+.sched-table th, .sched-table td {
+  border: 1px solid #d0dce8;
+  padding: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Date columns — top table uses wider cols, bottom uses compact */
+.my-sched-wrap .sched-table th,
+.my-sched-wrap .sched-table td {
+  width: 16px; min-width: 16px;
+}
+
+/* Fixed columns for bottom table */
+.col-plus  { width: 18px; min-width: 18px; }
+.col-dcpos { width: 46px; min-width: 46px; }
+.col-name  { width: 110px; min-width: 110px; }
+.col-sk    { width: 20px; min-width: 20px; }
+
+/* Date columns */
+.sched-table th.col-date, .sched-table td.col-date {
+  width: 16px; min-width: 15px;
+}
+
+/* Day-of-week header */
+.sched-table .row-dow th {
+  background: var(--color-primary);
+  color: #fff; font-weight: 600; padding: 4px 1px; font-size: 10px;
+}
+.sched-table .row-dow th.col-label-th {
+  background: #fff; color: #000; text-align: left; padding-left: 4px;
+  font-size: 11px; font-weight: 700;
+}
+.sched-table .row-dow th.col-name-th  { background: #fff; color: #000; font-weight: 700; text-align: left; padding-left: 4px; }
+.sched-table .row-dow th.col-sk-th    { background: var(--color-primary); }
+.sched-table .row-dow th.weekend-col  { background: #0f0f59; }
+
+/* Date-number header */
+.sched-table .row-dates th {
+  background: #e8edf2; color: #333; font-weight: normal; font-size: 10px; padding: 1px;
+  border-bottom: 1px solid #c5cdd8;
+}
+.sched-table .row-dates th.today-col { background: var(--color-primary); color: #fff; font-weight: bold; }
+.sched-table .row-dates th.col-label-th,
+.sched-table .row-dates th.col-name-th { background: #fff; }
+.sched-table .row-dates th.col-sk-th   { background: #e8edf2; }
+
+/* My-schedule rows */
+.sched-table .row-my td  { background: #fff; height: 22px; padding: 1px 2px; font-size: 11px; }
+.sched-table .row-my2 td { background: #fff; height: 20px; font-size: 11px; }
+
+/* Section header */
+.sched-table .row-section td {
+  background: var(--color-primary);
+  color: #fff; font-weight: bold; font-size: 12px;
+  text-align: left; padding: 5px 8px;
+}
+.sched-table .row-section .expand-btn { cursor: pointer; margin-right: 6px; font-size: 14px; }
+
+/* Staff rows */
+.sched-table .row-staff td { background: #fff; height: 24px; padding: 1px 2px; font-size: 11px; }
+.sched-table .row-staff td.col-dcpos,
+.sched-table .row-staff td.col-label { text-align: left; padding-left: 5px; color: #333; font-size: 11px; }
+.sched-table .row-staff td.col-name  { text-align: left; padding-left: 4px; color: #333; font-size: 11px; }
+.sched-table .row-staff td.col-sk    { color: #555; font-size: 11px; }
+.sched-table .row-staff:hover td     { background: #f0f6ff; }
+
+/* Key row */
+.sched-table .row-key td {
+  background: var(--color-primary); color: #fff;
+  font-weight: bold; text-align: left; padding: 5px 8px; font-size: 12px;
+}
+.sched-table .row-key .expand-btn { cursor: pointer; margin-right: 6px; }
+
+/* Shift colours */
+.sc-D { color: #1565c0; font-weight: 600; font-size: 11px; }
+.sc-E { color: #00796b; font-weight: 600; font-size: 11px; }
+.sc-N { color: #6a1b9a; font-weight: 600; font-size: 11px; }
+.sc-G { color: #2e7d32; font-weight: 600; font-size: 11px; }
+.sc-Q { color: #e65100; font-weight: 600; font-size: 11px; }
+.sc-A { color: #1565c0; font-weight: 600; font-size: 11px; }
+.sc-X { color: #e53935; font-weight: 600; font-size: 11px; }
+
+/* Indicators */
+.tri-red {
+  display: inline-block; width: 0; height: 0;
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-bottom: 6px solid #e53935; vertical-align: middle; margin-left: 1px;
+}
+.dot-orange {
+  display: inline-block; width: 7px; height: 7px;
+  background: var(--color-orange-circle); border-radius: 50%; vertical-align: middle;
+}
+.dot-blue {
+  display: inline-block; width: 13px; height: 13px;
+  background: #1565c0; border-radius: 50%; color: #fff; font-size: 9px;
+  text-align: center; line-height: 13px; vertical-align: middle;
+}
+
+/* Footer */
+.ansos-footer {
+  background: var(--color-footer-bg); color: var(--color-footer-text);
+  text-align: center; font-size: 11px; padding: 12px 20px;
+  display: flex; justify-content: space-between; align-items: center; margin-top: 20px;
+}
+.ansos-footer a { color: #5bc8f5; }
+.ansos-footer a:hover { color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ══ STICKY HEADER + NAV ══ -->
+<div class="sticky-top-bar">
+  <header class="ansos-header">
+    <div class="logo-area">
+      <div class="logo-text">ANS<span class="logo-o">O</span>S</div>
+      <div class="logo-divider"></div>
+      <div class="scheduler-title">Web Scheduler</div>
+    </div>
+    <div class="user-area">
+      <div class="welcome-name">Welcome, Clark,Ann Marie RN AA105</div>
+      <div class="user-links">
+        <a href="#">My Profile</a>
+        <a href="#">Sign Out</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="ansos-nav">
+    <ul class="nav-menu">
+      <li><a href="#">Calendar</a></li>
+      <li><a href="#">Available Shifts</a></li>
+      <li><a href="#">Requests</a></li>
+      <li><a href="#">Swap</a></li>
+      <li class="active"><a href="#">Schedule</a></li>
+      <li><a href="#">Help</a></li>
+    </ul>
+    <div class="nav-date">Wednesday, 25 March, 2026</div>
+  </nav>
+</div>
+
+<!-- ══ MAIN CONTENT ══ -->
+<div class="page-content">
+<div class="schedule-page">
+
+  <!-- Title + Controls -->
+  <div class="sched-top-row">
+    <div class="sched-title-block">
+      <p class="schedule-title">My Schedule</p>
+      <p class="schedule-subtitle">Closed for Self-Scheduling</p>
+    </div>
+    <div class="sched-controls-block">
+      <span class="sched-ctrl-label">Period:</span>
+      <select class="sched-select">
+        <option>15/03/2026–11/04/2026</option>
+      </select>
+      <span class="sched-ctrl-label" style="margin-left:8px;">Area to Schedule:</span>
+      <select class="sched-select">
+        <option>AA Nsg Acut:6/W</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ── MY SCHEDULE top grid (no DCPOS/Name columns) ── -->
+  <div class="my-sched-wrap">
+    <table class="sched-table">
+      <colgroup>
+        <!-- 28 date cols (Mar 15 – Apr 11) -->
+        <col class="col-date" span="28">
+      </colgroup>
+      <thead>
+        <!-- DOW row -->
+        <tr class="row-dow">
+          <th class="weekend-col">S</th><th>M</th><th>T</th><th>W</th><th>T</th><th>F</th>
+          <th class="weekend-col">S</th><th class="weekend-col">S</th>
+          <th>M</th><th>T</th><th>W</th><th>T</th><th>F</th>
+          <th class="weekend-col">S</th><th class="weekend-col">S</th>
+          <th>M</th><th>T</th><th>W</th><th>T</th><th>F</th>
+          <th class="weekend-col">S</th><th class="weekend-col">S</th>
+          <th>M</th><th>T</th><th>W</th><th>T</th><th>F</th>
+          <th class="weekend-col">S</th>
+        </tr>
+        <!-- Date row -->
+        <tr class="row-dates">
+          <th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th>
+          <th>21</th><th>22</th><th>23</th><th>24</th><th>25</th><th>26</th><th>27</th>
+          <th>28</th><th>29</th><th>30</th><th>31</th><th>1</th><th>2</th><th>3</th>
+          <th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="row-my">
+          <td></td>
+          <td><span class="sc-D">D</span></td>
+          <td></td>
+          <td></td>
+          <td><span class="sc-E">E</span></td>
+          <td></td>
+          <td><span class="sc-E">E</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td><span class="sc-D">D</span></td>
+          <td></td>
+          <td><span class="sc-Q">Q</span></td>
+          <td></td>
+          <td><span class="sc-N">N</span><span class="tri-red"></span></td>
+          <td></td>
+          <td></td>
+          <td><span class="sc-N">N</span><span class="tri-red"></span></td>
+          <td></td>
+          <td><span class="sc-G">G</span></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td><span class="sc-A">A</span></td>
+          <td></td>
+          <td><span class="sc-E">E</span></td>
+          <td></td>
+        </tr>
+        <tr class="row-my2">
+          <td></td><td></td><td></td><td></td><td></td><td></td>
+          <td></td><td></td><td></td><td></td><td></td>
+          <td><span class="sc-E">E</span></td>
+          <td></td>
+          <td><span class="dot-blue">?</span></td>
+          <td><span class="sc-G">G</span></td>
+          <td></td><td></td><td></td><td></td><td></td>
+          <td></td><td></td><td></td><td></td>
+          <td><span class="sc-D">D</span></td>
+          <td></td><td></td><td></td>
+        </tr>
+        <tr class="row-my"><td colspan="28"></td></tr>
+        <tr class="row-my"><td colspan="28"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── MY HOME AREA grid with vertical scroll + right rail ── -->
+  <div class="sched-outer-wrap">
+
+    <!-- Scrollable area -->
+    <div class="sched-inner-scroll" id="staffScroll">
+      <table class="sched-table">
+        <colgroup>
+          <col class="col-plus">
+          <col class="col-dcpos">
+          <col class="col-name">
+          <col class="col-sk">
+          <!-- 28 date cols -->
+          <col class="col-date" span="28">
+        </colgroup>
+        <thead>
+          <!-- Section header -->
+          <tr class="row-section">
+            <td colspan="32">
+              <span class="expand-btn">−</span>
+              My Home Area:&nbsp; AA Nsg Acut:6/W &nbsp; Skills RLATUSM
+            </td>
+          </tr>
+          <!-- DOW row -->
+          <tr class="row-dow">
+            <th class="col-label-th">+</th>
+            <th class="col-label-th">DCPOS</th>
+            <th class="col-name-th">Name</th>
+            <th class="col-sk-th">Sk</th>
+            <th class="weekend-col">S</th><th>M</th><th>T</th><th>W</th><th>T</th><th>F</th>
+            <th class="weekend-col">S</th><th class="weekend-col">S</th>
+            <th>M</th><th>T</th><th>W</th><th>T</th><th>F</th>
+            <th class="weekend-col">S</th><th class="weekend-col">S</th>
+            <th>M</th><th>T</th><th>W</th><th>T</th><th>F</th>
+            <th class="weekend-col">S</th><th class="weekend-col">S</th>
+            <th>M</th><th>T</th><th>W</th><th>T</th><th>F</th>
+            <th class="weekend-col">S</th>
+          </tr>
+          <!-- Date row -->
+          <tr class="row-dates">
+            <th class="col-label-th"></th>
+            <th class="col-label-th"></th>
+            <th class="col-name-th"></th>
+            <th class="col-sk-th"></th>
+            <th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th>
+            <th>21</th><th>22</th><th>23</th><th>24</th><th today-col>25</th><th>26</th><th>27</th>
+            <th>28</th><th>29</th><th>30</th><th>31</th><th>1</th><th>2</th><th>3</th>
+            <th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- AA102 -->
+          <tr class="row-staff">
+            <td></td><td class="col-dcpos">AA102</td>
+            <td class="col-name">Nurse, Rn</td><td class="col-sk">R</td>
+            <td><span class="dot-orange">●</span></td>
+            <td><span class="sc-X">X</span></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td></td><td></td>
+            <td><span class="dot-orange">●</span></td>
+            <td><span class="sc-X">X</span></td>
+            <td></td>
+            <td><span class="sc-X">X</span></td>
+            <td></td><td></td><td></td><td></td>
+          </tr>
+          <!-- AA103 -->
+          <tr class="row-staff">
+            <td></td><td class="col-dcpos">AA103</td>
+            <td class="col-name">Gibbs, Maryann</td><td class="col-sk">R</td>
+            <td></td><td></td>
+            <td><span class="sc-E">E</span></td>
+            <td></td>
+            <td><span class="sc-D">D</span></td>
+            <td></td><td></td><td></td>
+            <td><span class="sc-N">N</span></td>
+            <td></td>
+            <td><span class="sc-D">D</span></td>
+            <td></td><td></td>
+            <td><span class="sc-E">E</span></td>
+            <td></td><td></td>
+            <td><span class="sc-D">D</span></td>
+            <td></td><td></td><td></td>
+            <td><span class="sc-D">D</span></td>
+            <td></td>
+            <td><span class="sc-G">G</span></td>
+            <td></td>
+            <td><span class="sc-E">E</span></td>
+            <td></td><td></td><td></td>
+          </tr>
+          <!-- AA108 -->
+          <tr class="row-staff">
+            <td></td><td class="col-dcpos">AA108</td>
+            <td class="col-name">Deardon, Irene</td><td class="col-sk">R</td>
+            <td></td><td></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <!-- AA110 -->
+          <tr class="row-staff">
+            <td></td><td class="col-dcpos">AA110</td>
+            <td class="col-name">Conners, Elizabeth</td><td class="col-sk">R</td>
+            <td></td><td></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <!-- AA111 -->
+          <tr class="row-staff">
+            <td></td><td class="col-dcpos">AA111</td>
+            <td class="col-name">Jabz</td><td class="col-sk">R</td>
+            <td></td><td></td><td></td>
+            <td><span class="sc-D">D</span></td>
+            <td></td>
+            <td><span class="dot-orange">●</span></td>
+            <td><span class="sc-X">X</span></td>
+            <td></td>
+            <td><span class="sc-D">D</span></td>
+            <td></td>
+            <td><span class="sc-E">E</span></td>
+            <td></td><td></td><td></td><td></td>
+            <td><span class="sc-G">G</span></td>
+            <td></td>
+            <td><span class="dot-orange">●</span></td>
+            <td><span class="sc-X">X</span></td>
+            <td></td>
+            <td><span class="sc-X">X</span></td>
+            <td></td>
+            <td><span class="sc-D">D</span></td>
+            <td></td><td></td>
+            <td><span class="sc-N">N</span></td>
+            <td></td><td></td>
+          </tr>
+          <!-- Extra rows to demonstrate scroll -->
+          <tr class="row-staff">
+            <td></td><td class="col-dcpos">AA112</td>
+            <td class="col-name">Smith, Jane</td><td class="col-sk">R</td>
+            <td></td><td><span class="sc-D">D</span></td><td></td><td><span class="sc-D">D</span></td><td></td><td></td>
+            <td><span class="sc-N">N</span></td><td></td><td></td><td><span class="sc-E">E</span></td><td></td><td></td><td><span class="sc-D">D</span></td>
+            <td></td><td></td><td><span class="sc-G">G</span></td><td></td><td></td><td></td><td></td>
+            <td></td><td></td><td><span class="sc-D">D</span></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr class="row-staff">
+            <td></td><td class="col-dcpos">AA113</td>
+            <td class="col-name">Patel, Ravi</td><td class="col-sk">R</td>
+            <td><span class="sc-N">N</span></td><td></td><td></td><td></td><td><span class="sc-E">E</span></td><td></td>
+            <td></td><td><span class="sc-D">D</span></td><td></td><td></td><td></td><td><span class="sc-N">N</span></td><td></td>
+            <td></td><td></td><td></td><td><span class="sc-E">E</span></td><td></td><td></td><td></td>
+            <td><span class="sc-D">D</span></td><td></td><td></td><td><span class="sc-G">G</span></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr class="row-staff">
+            <td></td><td class="col-dcpos">AA114</td>
+            <td class="col-name">Wong, Li</td><td class="col-sk">R</td>
+            <td></td><td></td><td><span class="sc-D">D</span></td><td></td><td></td><td><span class="sc-E">E</span></td>
+            <td></td><td></td><td><span class="sc-G">G</span></td><td></td><td></td><td></td><td><span class="sc-D">D</span></td>
+            <td></td><td><span class="sc-N">N</span></td><td></td><td></td><td></td><td><span class="sc-E">E</span></td><td></td>
+            <td></td><td><span class="sc-D">D</span></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <!-- Key row -->
+          <tr class="row-key">
+            <td colspan="32">
+              <span class="expand-btn">+</span> Key
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Right scroll rail with arrows -->
+    <div class="sched-scroll-rail">
+      <button onclick="document.getElementById('staffScroll').scrollBy(0,-30)" title="Up">▲</button>
+      <button onclick="document.getElementById('staffScroll').scrollBy(0,30)" title="Down">▼</button>
+    </div>
+
+  </div><!-- /sched-outer-wrap -->
+
+</div><!-- /schedule-page -->
+</div><!-- /page-content -->
+
+<!-- ══ FOOTER ══ -->
+<footer class="ansos-footer">
+  <span>© 2026 ANSOS Web Scheduler</span>
+  <span><a href="#">Help</a> | <a href="#">Privacy Policy</a></span>
+</footer>
+
+</body>
+</html>

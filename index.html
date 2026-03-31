@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ANSOS Web Scheduler</title>
+
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.10.0/css/bootstrap-datepicker.min.css"/>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <!-- Global Theme -->
+  <link rel="stylesheet" href="css/theme.css"/>
+  <!-- janeway font-->
+  <link rel="stylesheet" href="assets/css/janeway-fonts.css">
+</head>
+<body>
+
+  <!-- ══ STICKY TOP BAR (header + nav injected here) ══ -->
+  <div class="sticky-top-bar" id="ansos-header-wrap">
+    <!-- rendered by ANSOS.renderHeaderFooter() -->
+  </div>
+
+  <!-- ══ MAIN CONTENT (page content injected here) ══ -->
+  <main id="ansos-main">
+    <!-- rendered by ANSOS.showPage() -->
+  </main>
+
+  <!-- ══ FOOTER (injected here) ══ -->
+  <div id="ansos-footer-wrap">
+    <!-- rendered by ANSOS.renderFooter() -->
+  </div>
+
+  <!-- ══ WORKSHIFT DETAIL MODAL ══ -->
+  <div class="modal fade" id="workshiftModal" tabindex="-1" aria-labelledby="workshiftModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content" style="border-radius:2px;">
+        <div class="modal-header modal-header-ansos py-2 position-relative">
+          <h6 class="modal-title w-100 text-center mb-0" >Workshift Detail</h6>
+          <button type="button" class="btn-close position-absolute end-0 me-3" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body workshift-detail px-2 py-2">
+          <table style="width:100%;">
+            <tr>
+              <td>Workshift:</td>
+              <td id="modal-ws-workshift"></td>
+              <td>Area:</td>
+              <td id="modal-ws-area"></td>
+            </tr>
+            <tr>
+              <td>Date:</td>
+              <td id="modal-ws-date"></td>
+              <td>Workshift Type:</td>
+              <td id="modal-ws-type"></td>
+            </tr>
+            <tr>
+              <td>Start:</td>
+              <td id="modal-ws-start"></td>
+              <td>Status:</td>
+              <td id="modal-ws-status"></td>
+            </tr>
+            <tr>
+              <td>End:</td>
+              <td id="modal-ws-end"></td>
+              <td></td><td></td>
+            </tr>
+            <tr>
+              <td>Duration:</td>
+              <td id="modal-ws-duration"></td>
+              <td></td><td></td>
+            </tr>
+          </table>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pb-3">
+          <button type="button" class="btn-modal-close" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SCRIPTS ══ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+  <!-- Mock Data -->
+  <script src="data/mock-data.js"></script>
+  <!-- Components -->
+  <script src="js/components.js"></script>
+
+  <script>
+    $(document).ready(function () {
+      /* Boot the app — start on sign-in page */
+      ANSOS.showPage('signin');
+    });
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.10.0/js/bootstrap-datepicker.min.js"></script>
+</body>
+</html>
